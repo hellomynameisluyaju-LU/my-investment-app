@@ -23,23 +23,33 @@ try:
 except:
     st.warning("請輸入正確的台股代號，或 API 流量已達上限")
 
-# 2. 產品組合試算區
+# --- 3. 產品組合預估模型 ---
 st.header("📝 產品組合預估")
-st.write("請根據 Call Memo 填寫下表：")
+st.write("點擊表格下方的 **+** 號可新增產品項：")
 
-# 預設資料
-data = {
-    "產品名稱": ["產品A", "產品B", "其他"],
-    "去年同期營收": [100.0, 50.0, 20.0],
-    "預估YoY (%)": [10.0, 5.0, 0.0]
-}
-input_df = pd.DataFrame(data)
+# 建立初始資料
+initial_data = [
+    {"產品名稱": "產品A", "去年同期營收": 100.0, "預估YoY (%)": 10.0},
+]
+df = pd.DataFrame(initial_data)
 
-# 讓使用者直接在網頁改數字
-edited_df = st.data_editor(input_df)
+# 【關鍵修改點】：加上 num_rows="dynamic"
+edited_df = st.data_editor(
+    df, 
+    num_rows="dynamic",  # 這行讓你可以在網頁上自由新增/刪除列
+    use_container_width=True, # 讓表格填滿畫面寬度
+    column_config={
+        "預估YoY (%)": st.column_config.NumberColumn(format="%.1f%%")
+    }
+)
 
-# 計算邏輯
+# 確保數據是數字格式，避免使用者輸入文字導致錯誤
+edited_df["去年同期營收"] = pd.to_numeric(edited_df["去年同期營收"], errors='coerce').fillna(0)
+edited_df["預估YoY (%)"] = pd.to_numeric(edited_df["預估YoY (%)"], errors='coerce').fillna(0)
+
+# 計算預估營收
 edited_df["預估營收"] = edited_df["去年同期營收"] * (1 + edited_df["預估YoY (%)"] / 100)
-total_est = edited_df["預估營收"].sum()
 
-st.metric("預估總營收", f"{total_est:.2f} 億")
+# 顯示總計
+total_est = edited_df["預估營收"].sum()
+st.metric("預估總營收", f"{total_est:,.2f} 億")
